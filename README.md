@@ -6,11 +6,11 @@ Fritz A. Engeln,
 Sebastian Zieglmeier,
 Marta Zagórowska,
 Jan-Willem van Wingerden
-Fritz A. Engeln*, Sebastian Zieglmeier**, Marta Zagórowska*, Jan-Willem van Wingerden*
+Fritz A. Engeln\*, Sebastian Zieglmeier\*\*, Marta Zagórowska\*, Jan-Willem van Wingerden\*
 
-* Delft Center for Systems and Control, Delft University of Technology, Delft, The Netherlands
+\* Delft Center for Systems and Control, Delft University of Technology, Delft, The Netherlands
 
-** Department of Technology Systems, University of Oslo, Kjeller, Norway
+\*\* Department of Technology Systems, University of Oslo, Kjeller, Norway
 
 Corresponding author: Fritz A. Engeln
 Email: f.a.engeln@tudelft.nl
