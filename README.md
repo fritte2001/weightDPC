@@ -2,10 +2,6 @@
 
 ## Authors
 
-Fritz A. Engeln,
-Sebastian Zieglmeier,
-Marta Zagórowska,
-Jan-Willem van Wingerden
 Fritz A. Engeln\*, Sebastian Zieglmeier\*\*, Marta Zagórowska\*, Jan-Willem van Wingerden\*
 
 \* Delft Center for Systems and Control, Delft University of Technology, Delft, The Netherlands
