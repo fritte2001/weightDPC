@@ -3,8 +3,8 @@ clear all
 close all
 addpath('C:\Casadi')
 import casadi.*
-addpath(genpath(fullfile('', 'bin')));
-addpath(genpath(fullfile('', 'binControl')));
+addpath(genpath(fullfile('..', 'bin')));
+addpath(genpath(fullfile('..', 'binControl')));
 
 blueRGB = [100 143 255]/255;
 redRGB = [220 38 127]/255;

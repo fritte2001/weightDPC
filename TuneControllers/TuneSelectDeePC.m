@@ -3,8 +3,8 @@ clear all
 close all
 addpath('C:\Casadi')
 import casadi.*
-addpath(genpath(fullfile('', 'bin')));
-addpath(genpath(fullfile('', 'binControl')));
+addpath(genpath(fullfile('..','bin')));
+addpath(genpath(fullfile('..','binControl')));
 
 blueRGB = [100 143 255]/255;
 redRGB = [220 38 127]/255;
@@ -71,17 +71,17 @@ for p = pvec
                         yp = [yp(param.ny+1:end);ysol(ti)];
                         Jsol(ti) = (param.yref(ti+1)-ysol(ti))^2*param.Q(1,1) + usol(ti)^2*param.R(1,1);
                     end
-                    CostDeePC = sum(Jsol);
-                    fprintf('current cost = %.1f\n', CostDeePC);
-                    if CostDeePC < bestCost
-                        bestCost = CostDeePC;
+                    CostSelectDeePC = sum(Jsol);
+                    fprintf('current cost = %.1f\n', CostSelectDeePC);
+                    if CostSelectDeePC < bestCost
+                        bestCost = CostSelectDeePC;
                         bestParam.p = p;
                         bestParam.f = f;
                         bestParam.lambdag = lambdag;
                         bestParam.sigma = sigma;
                         bestParam.selectNr = selectNr;
                         fprintf('\nNEW BEST:\n');
-                        fprintf('cost = %.4f\n\n', CostDeePC);
+                        fprintf('cost = %.4f\n\n', CostSelectDeePC);
                     end
                 end
             end

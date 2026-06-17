@@ -11,7 +11,7 @@ redRGB = [220 38 127]/255;
 yellowRGB = [255 176 0]/255;
 orangeRGB = [254 97 0]/255;
 
-Simulate = [1 1 1 0]; %[DeePC, SelectDPC, WeightDPC, WeightSPC]
+Simulate = [1 1 1]; %[DeePC, SelectDPC, WeightDPC]
 
 % DeePC parameter
 DeePCparam.p            = 4;
@@ -171,7 +171,7 @@ if Simulate(2)
 end
 
 %-------------------------------------------------------------------------
-%% Run DPC with data preferences
+%% Run weight-DPC with data preferences
 %% hyper parameters:
 % past horizon: param.p
 % future horizon: param.f
@@ -225,119 +225,10 @@ if Simulate(3)
 end
 
 %-------------------------------------------------------------------------
-%% Run SPC with data preferences
-%% hyper parameters:
-% past horizon: param.p
-% future horizon: param.f
-% weight for g regularization: param.lambdag
-% offset for g regularizatoin for all columns: ...
-% weight for slack regularization: param.sigma
-if Simulate(4)
-    param = setParam(WeightDPCparam);
-    leq0 = 1e-6;
-    xp = [leq0;leq0];
-    yp = repmat([leq0],param.p,1);
-    up = repmat([leq0],param.p,1);
-    usol = zeros(param.Nt*param.nu,1);
-    ysol = zeros(param.Nt*param.ny,1);
-    Jsol = zeros(param.Nt,1);
-    gsol = zeros(param.NrCol,param.Nt);
-    subplot(3,1,1);
-    yplot = plot(0,yp(end),'Color',orangeRGB, 'LineWidth',2);
-    legendEntries{end+1} = sprintf('Weight-SPC');
-    legend(legendEntries, 'Location', 'best');
-
-    subplot(3,1,2);
-    uplot = plot(0,up(end),'Color',orangeRGB, 'LineWidth',1);
-    
-    subplot(3,1,3);
-    Jplot = plot(0,0,'Color',orangeRGB, 'LineWidth',1);
-    
-    solver = solverWeightSPC(param);
-    for ti = 1:param.Nt-param.f
-        weights = calcWeights(up,yp,param);
-        [uopt, yopt] = WeightSPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
-        usol(ti) = uopt(1);
-        xp = simTanks(usol(ti),xp);
-        ysol(ti) = xp(2);
-        
-        up = [up(param.nu+1:end);usol(ti)];
-        yp = [yp(param.ny+1:end);ysol(ti)];
-        Jsol(ti) = (param.yref(ti+1)-ysol(ti))^2*param.Q(1,1) + usol(ti)^2*param.R(1,1);
-        disp(['Weight-SPC: ', + num2str(ti), '/',+ num2str(param.Nt-param.f)])
-        set(yplot, 'XData', param.t(1:ti), 'YData', ysol(1:ti));
-        set(uplot, 'XData', param.t(1:ti), 'YData', usol(1:ti));
-        set(Jplot, 'XData', param.t(1:ti), 'YData', Jsol(1:ti));
-    end
-    CostWeightSPC = sum(Jsol);
-end
-
-figure(1)
-exportgraphics(gcf,"WaterTanksDPC.pdf", ContentType="vector")
-
+%% Plot figures
+%-------------------------------------------------------------------------
 figure(2)
-hold on
-grid on
-legendEntries = {};
-if Simulate(1)
-    plot(gDeePC/norm(gDeePC), 'Color', redRGB, 'LineWidth',1)
-    legendEntries{end+1} = sprintf('DeePC');
-    legend(legendEntries, 'Location', 'best');
-end
-if Simulate(2)
-    plot(gSelectDPC/norm(gSelectDPC), 'Color', blueRGB, 'LineWidth',1)
-    legendEntries{end+1} = sprintf('select-DPC');
-    legend(legendEntries, 'Location', 'best');
-end
-if Simulate(3)
-    plot(gWeightDPC/norm(gWeightDPC), 'Color', yellowRGB, 'LineWidth',1)
-    legendEntries{end+1} = sprintf('weight-DPC');
-    legend(legendEntries, 'Location', 'best');
-end
-xlabel('Column of the data matrix')
-ylabel('total use of this column')
-
-figure(3)
-plot(param.udata)
-xlabel('time in s',Interpreter='latex',FontSize = 16)
-ylabel('voltage in V',Interpreter='latex',FontSize = 16)
-grid on
-ylim([3 17])
-fig = gcf;
-fig.Position = [100 100 400 300];
-
-figure(11)
-plot(param.t(1:101), param.yref(1+1:101+1), 'Color', [0.5 0.5 0.5], 'LineWidth', 2)
-hold on
-grid on
-plot(param.t(1:101),ysolDeePC(1:101), 'Color',redRGB, 'LineWidth',2)
-plot(param.t(1:101),ysolSelectDPC(1:101), 'Color',blueRGB, 'LineWidth',2)
-plot(param.t(1:101),ysolWeightDPC(1:101), 'Color',yellowRGB, 'LineWidth',1.5)
-xlabel('time in s',Interpreter='latex', FontSize=12)
-ylabel('$y$ in cm', Interpreter='latex', FontSize=12)
-xlim([0 100])
-ylim([0 16])
-legend('reference output','DeePC', 'select-DPC', 'weight-DPC', 'Location', 'northwest',Interpreter='latex',FontSize = 10)
-fig = gcf;
-fig.Position = [100 100 500 300];
-exportgraphics(gcf,"figures/outputRef.pdf", ContentType="vector")
-
-figure(12)
-plot(param.t(1:101),JsolDeePC(1:101), 'Color',redRGB, 'LineWidth',2)
-hold on
-grid on
-plot(param.t(1:101),JsolSelectDPC(1:101), 'Color',blueRGB, 'LineWidth',2)
-plot(param.t(1:101),JsolWeightDPC(1:101), 'Color',yellowRGB, 'LineWidth',1.5)
-xlabel('time in s',Interpreter='latex', FontSize=10)
-ylabel('stage cost', Interpreter='latex', FontSize=10)
-xlim([0 100])
-legend('DeePC', 'select-DPC', 'weight-DPC', 'Location', 'northeast',Interpreter='latex',FontSize = 10)
-fig = gcf;
-fig.Position = [100 100 400 200];
-exportgraphics(gcf,"figures/stagecost.pdf", ContentType="vector")
-
-figure(15)
-ax1=subplot(2,1,1)
+ax1=subplot(2,1,1);
 plot(param.t(1:101), param.yref(1+1:101+1), 'Color', [0.5 0.5 0.5], 'LineWidth', 2)
 hold on
 grid on
@@ -347,7 +238,7 @@ plot(param.t(1:101),ysolWeightDPC(1:101), 'Color',yellowRGB, 'LineStyle', '--', 
 ylabel('$y$ in cm', Interpreter='latex', FontSize=10)
 xlim([0 100])
 ylim([0 16])
-ax2=subplot(2,1,2)
+ax2=subplot(2,1,2);
 plot(param.t(1:101),JsolDeePC(1:101), 'Color',redRGB, 'LineWidth',2)
 hold on
 grid on
@@ -362,9 +253,9 @@ ax1.Position = [0.15 0.55 0.80 0.38];
 ax2.Position = [0.15 0.10 0.80 0.38];
 fig = gcf;
 fig.Position = [100 100 400 300];
-exportgraphics(gcf,"figures/stagecost_output.pdf", ContentType="vector")
 
-figure(13)
+
+figure(3)
 clims = [0,0.04];
 ax1 = subplot(1,3,1);
 imagesc(abs(gsolDeePC(:,1:100)),clims);
@@ -394,7 +285,7 @@ cb = colorbar(ax3);
 cb.Position = [0.92 0.15 0.015 0.75];
 fig = gcf;
 fig.Position = [100 100 400 200];
-exportgraphics(gcf,"figures/heatmap.pdf",ContentType="vector")
+
 
 load("Y1Data.mat")
 param = setParam(DeePCparam);
@@ -421,7 +312,7 @@ for ti = 1:param.Nt-param.f
         trueDistanceWeightDPC(ci,ti) = norm([y1Hankel(param.p+1,ci);y2Hankel(param.p+1,ci)]-xsolWeightDPC(:,ti));
     end
 end
-figure(14)
+figure(4)
 clims = [0,50];
 ax1 = subplot(1,3,1);
 imagesc(trueDistanceDeePC(:,1:100),clims);
@@ -451,9 +342,8 @@ cb = colorbar(ax3);
 cb.Position = [0.92 0.15 0.015 0.75];
 fig = gcf;
 fig.Position = [100 100 400 200];
-exportgraphics(gcf,"figures/TrueDistance.pdf",ContentType="vector")
 
-figure(16)
+figure(5)
 subplot(1,2,1)
 plot(param.udata,'Color',blueRGB)
 grid on
@@ -468,13 +358,21 @@ ylabel('water level in cm',Interpreter='latex',FontSize = 10)
 ylim([0 62])
 fig = gcf;
 fig.Position = [100 100 400 150];
-exportgraphics(gcf,"figures/WaterTanksInputOutput.pdf", ContentType="vector")
 
+%-------------------------------------------------------------------------
+%% Export figures
+%-------------------------------------------------------------------------
 figure(1)
 exportgraphics(gcf,"figures/WaterTanksDPC.pdf", ContentType="vector")
 
 figure(2)
-exportgraphics(gcf,"figures/WaterTanksColumns.pdf", ContentType="vector")
+exportgraphics(gcf,"figures/stagecost_output.pdf", ContentType="vector")
 
 figure(3)
-exportgraphics(gcf,"figures/WaterTanksInput.pdf", ContentType="vector")
+exportgraphics(gcf,"figures/heatmap.pdf",ContentType="vector")
+
+figure(4)
+exportgraphics(gcf,"figures/TrueDistance.pdf",ContentType="vector")
+
+figure(5)
+exportgraphics(gcf,"figures/WaterTanksInputOutput.pdf", ContentType="vector")
