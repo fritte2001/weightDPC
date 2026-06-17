@@ -23,6 +23,9 @@ This repository contains the code accompanying the paper:
 
 The repository provides all scripts required to reproduce the numerical example presented in the paper using the nonlinear two-tank benchmark system.
 
+<p align="center">
+  <img src="figures/TankSystem.png" alt="Two-tank system" width="500">
+</p>
 
 ## Reproducing the Results
 
