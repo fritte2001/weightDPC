@@ -1,4 +1,4 @@
-# From data selection to data preferences: A data-driven control framework for nonlinear systems
+# Data-driven predictive control of nonlinear systems using weighted regularization
 
 ## Authors
 
