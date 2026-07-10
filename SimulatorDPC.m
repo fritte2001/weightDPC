@@ -10,26 +10,29 @@ blueRGB = [100 143 255]/255;
 redRGB = [220 38 127]/255;
 yellowRGB = [255 176 0]/255;
 orangeRGB = [254 97 0]/255;
+redMap = [linspace(1, redRGB(1), 256)', linspace(1, redRGB(2), 256)', linspace(1, redRGB(3), 256)'];
+blueMap = [linspace(1, blueRGB(1), 256)', linspace(1, blueRGB(2), 256)', linspace(1, blueRGB(3), 256)'];
+
 
 Simulate = [1 1 1]; %[DeePC, SelectDPC, WeightDPC]
 
-% DeePC parameter
-DeePCparam.p            = 4;
-DeePCparam.f            = 16;
-DeePCparam.lambdag      = 300;
-DeePCparam.lambdasigma  = 1e7;
 
-SelectDPCparam.p            = 4;
-SelectDPCparam.f            = 16;
-SelectDPCparam.lambdag      = 200;
-SelectDPCparam.lambdasigma  = 1e7;
-SelectDPCparam.selectNr     = 500;
+DeePCparam.p            = 5;
+DeePCparam.f            = 19;
+DeePCparam.lambdag      = 60;
+DeePCparam.lambdasigma  = 1e4;
+
+SelectDPCparam.p            = 5;
+SelectDPCparam.f            = 17;
+SelectDPCparam.lambdag      = 40;
+SelectDPCparam.lambdasigma  = 1e5;
+SelectDPCparam.selectNr     = 400;
 
 WeightDPCparam.p            = 5;
 WeightDPCparam.f            = 15;
-WeightDPCparam.lambdasigma  = 1e5;
-WeightDPCparam.LambdaWeight  = 1e4;
-WeightDPCparam.gWeight  = 1e-2;
+WeightDPCparam.lambdasigma  = 1e4;
+WeightDPCparam.LambdaWeight  = 1300;
+WeightDPCparam.gWeight  = 0.9;
 
 param = setParam(DeePCparam);
 
@@ -80,6 +83,8 @@ if Simulate(1)
     ysol = zeros(param.Nt*param.ny,1);
     Jsol = zeros(param.Nt,1);
     gsol = zeros(param.NrCol,param.Nt);
+    uopt = zeros(param.f,param.Nt);
+    yopt = zeros(param.f,param.Nt);
     subplot(3,1,1);
     yplot = plot(0,yp(end),'Color',redRGB, 'LineWidth',2);
     legendEntries{end+1} = sprintf('DeePC');
@@ -93,8 +98,8 @@ if Simulate(1)
 
     solver = solverDeePC(param);
     for ti = 1:param.Nt-param.f
-        [uopt, yopt, gsol(:,ti)] = DeePC(solver,up,yp,param.yref(ti+1:ti+param.f),param);
-        usol(ti) = uopt(1);
+        [uopt(:,ti), yopt(:,ti), gsol(:,ti)] = DeePC(solver,up,yp,param.yref(ti+1:ti+param.f),param);
+        usol(ti) = uopt(1,ti);
         xsolDeePC(:,ti) = xp;
         xp = simTanks(usol(ti),xp);
         ysol(ti) = xp(2);
@@ -111,6 +116,8 @@ if Simulate(1)
     gsolDeePC = gsol;
     ysolDeePC = ysol;
     JsolDeePC = Jsol;
+    uoptDeePC = uopt;
+    yoptDeePC = yopt;
 end
 
 %-------------------------------------------------------------------------
@@ -133,6 +140,8 @@ if Simulate(2)
     ysol = zeros(param.Nt*param.ny,1);
     Jsol = zeros(param.Nt,1);
     gsol = zeros(param.NrCol,param.Nt);
+    uopt = zeros(param.f,param.Nt+1);
+    yopt = zeros(param.f,param.Nt+1);
     subplot(3,1,1);
     yplot = plot(0,yp(end),'Color',blueRGB, 'LineWidth', 2);
     legendEntries{end+1} = sprintf('select-DPC');
@@ -145,12 +154,10 @@ if Simulate(2)
     Jplot = plot(0,0,'Color',blueRGB, 'LineWidth',1);
     
     solver = solverSelectDPC(param);
-    uopt = zeros(param.f,1);
-    yopt = zeros(param.f,1);
     for ti = 1:param.Nt-param.f
-        weights = selectColumns(param,[up;uopt;yp;yopt]);
-        [uopt, yopt, gsol(:,ti)] = SelectDPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
-        usol(ti) = uopt(1);
+        weights = selectColumns(param,[up;uopt(:,ti);yp;yopt(:,ti)]);
+        [uopt(:,ti+1), yopt(:,ti+1), gsol(:,ti)] = SelectDPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
+        usol(ti) = uopt(1,ti+1);
         xsolSelectDPC(:,ti) = xp;
         xp = simTanks(usol(ti),xp);
         ysol(ti) = xp(2);
@@ -168,6 +175,8 @@ if Simulate(2)
     gsolSelectDPC = gsol;
     ysolSelectDPC = ysol;
     JsolSelectDPC = Jsol;
+    uoptSelectDPC = uopt(:,2:end);
+    yoptSelectDPC = yopt(:,2:end);
 end
 
 %-------------------------------------------------------------------------
@@ -189,6 +198,8 @@ if Simulate(3)
     ysol = zeros(param.Nt*param.ny,1);
     Jsol = zeros(param.Nt,1);
     gsol = zeros(param.NrCol,param.Nt);
+    uopt = zeros(param.f,param.Nt);
+    yopt = zeros(param.f,param.Nt);
     subplot(3,1,1);
     yplot = plot(0,yp(end),'Color',yellowRGB, 'LineWidth',2);
     legendEntries{end+1} = sprintf('weight-DPC');
@@ -203,8 +214,8 @@ if Simulate(3)
     solver = solverWeightDPC(param);
     for ti = 1:param.Nt-param.f
         weights = calcWeights(up,yp,param);
-        [uopt, yopt, gsol(:,ti)] = WeightDPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
-        usol(ti) = uopt(1);
+        [uopt(:,ti), yopt(:,ti), gsol(:,ti)] = WeightDPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
+        usol(ti) = uopt(1,ti);
         xsolWeightDPC(:,ti) = xp;
         xp = simTanks(usol(ti),xp);
         ysol(ti) = xp(2);
@@ -222,59 +233,68 @@ if Simulate(3)
     gsolWeightDPC = gsol;
     ysolWeightDPC = ysol;
     JsolWeightDPC = Jsol;
+    uoptWeightDPC = uopt;
+    yoptWeightDPC = yopt;
 end
 
 %-------------------------------------------------------------------------
 %% Plot figures
 %-------------------------------------------------------------------------
+tsec = 100;
+linew = 1.5;
 figure(2)
 ax1=subplot(2,1,1);
-plot(param.t(1:101), param.yref(1+1:101+1), 'Color', [0.5 0.5 0.5], 'LineWidth', 2)
+plot(param.t(1:tsec+1), param.yref(1+1:tsec+1+1), 'Color', [0.5 0.5 0.5], 'LineWidth', 3)
 hold on
 grid on
-plot(param.t(1:101),ysolDeePC(1:101), 'Color',redRGB, 'LineWidth',2)
-plot(param.t(1:101),ysolSelectDPC(1:101), 'Color',blueRGB, 'LineWidth',2)
-plot(param.t(1:101),ysolWeightDPC(1:101), 'Color',yellowRGB, 'LineStyle', '--', 'LineWidth',2)
+plot(param.t(1:tsec+1),ysolDeePC(1:tsec+1), 'Color',redRGB, 'LineWidth', linew+0.5)
+plot(param.t(1:tsec+1),ysolSelectDPC(1:tsec+1), 'Color',blueRGB, 'LineStyle', '-.', 'LineWidth',linew)
+plot(param.t(1:tsec+1),ysolWeightDPC(1:tsec+1), 'Color',yellowRGB, 'LineStyle', '--', 'LineWidth', linew)
 ylabel('$y$ in cm', Interpreter='latex', FontSize=10)
-xlim([0 100])
-ylim([0 16])
+xlim([0 tsec])
+ylim([0 30])
+%predtime = 60;
+%plot(param.t(predtime:predtime+19-1),yoptDeePC(:,predtime), 'Color',redRGB,'LineStyle', ':', 'LineWidth', linew+0.5)
+%plot(param.t(predtime:predtime+17-1),yoptSelectDPC(:,predtime), 'Color',blueRGB, 'LineStyle', ':', 'LineWidth',linew)
+%plot(param.t(predtime:predtime+15-1),yoptWeightDPC(:,predtime), 'Color',yellowRGB, 'LineStyle', ':', 'LineWidth', linew)
+
 ax2=subplot(2,1,2);
-plot(param.t(1:101),JsolDeePC(1:101), 'Color',redRGB, 'LineWidth',2)
+plot(param.t(1:tsec+1),JsolDeePC(1:tsec+1), 'Color',redRGB, 'LineWidth',linew)
 hold on
 grid on
-plot(param.t(1:101),JsolSelectDPC(1:101), 'Color',blueRGB, 'LineWidth',2)
-plot(param.t(1:101),JsolWeightDPC(1:101), 'Color',yellowRGB,'LineStyle', '--' , 'LineWidth',2)
+plot(param.t(1:tsec+1),JsolSelectDPC(1:tsec+1), 'Color',blueRGB, 'LineStyle', '-','LineWidth',linew)
+plot(param.t(1:tsec+1),JsolWeightDPC(1:tsec+1), 'Color',yellowRGB,'LineStyle', '-' , 'LineWidth',linew)
 xlabel('time in s',Interpreter='latex', FontSize=10)
-ylabel('stage cost', Interpreter='latex', FontSize=10)
-xlim([0 100])
+ylabel('stage cost $\ell$', Interpreter='latex', FontSize=10)
+xlim([0 tsec])
 legend('DeePC', 'select-DPC', 'weight-DPC', 'Location', 'northeast',Interpreter='latex',FontSize = 10)
 % Move subplots closer together
 ax1.Position = [0.15 0.55 0.80 0.38];
 ax2.Position = [0.15 0.10 0.80 0.38];
+addZoom(ax1,[20 28],[0.5 4], [60 3],[30 12],false,true)
 fig = gcf;
 fig.Position = [100 100 400 300];
 
-
 figure(3)
-clims = [0,0.04];
+clims = [0,0.05];
 ax1 = subplot(1,3,1);
-imagesc(abs(gsolDeePC(:,1:100)),clims);
-title('DeePC', Interpreter='latex', FontSize=10);
-xlabel('time in s', Interpreter='latex', FontSize=10);
-ylabel('$|g_i|$', Interpreter='latex', FontSize=10);
+imagesc(abs(gsolDeePC(:,1:tsec)),clims);
+title('DeePC', Interpreter='latex', FontSize=12);
+xlabel('time in s', Interpreter='latex', FontSize=12);
+ylabel('column index', Interpreter='latex', FontSize=12);
 ax2 = subplot(1,3,2);
-imagesc(abs(gsolSelectDPC(:,1:100)),clims);
-title('select-DPC', Interpreter='latex', FontSize=10);
-xlabel('time in s', Interpreter='latex', FontSize=10);
+imagesc(abs(gsolSelectDPC(:,1:tsec)),clims);
+title('select-DPC', Interpreter='latex', FontSize=12);
+xlabel('time in s', Interpreter='latex', FontSize=12);
 ax3 = subplot(1,3,3);
-imagesc(abs(gsolWeightDPC(:,1:100)),clims);
-title('weight-DPC', Interpreter='latex', FontSize=10);
-xlabel('time in s', Interpreter='latex', FontSize=10);
-colormap("sky")
+imagesc(abs(gsolWeightDPC(:,1:tsec)),clims);
+title('weight-DPC', Interpreter='latex', FontSize=12);
+xlabel('time in s', Interpreter='latex', FontSize=12);
+colormap(blueMap)
 % Make all axes the same size
 set([ax1 ax2 ax3], 'PositionConstraint', 'innerposition')
-ax1.Position = [0.08 0.15 0.24 0.75];
-ax2.Position = [0.37 0.15 0.24 0.75];
+ax1.Position = [0.1 0.15 0.24 0.75];
+ax2.Position = [0.38 0.15 0.24 0.75];
 ax3.Position = [0.66 0.15 0.24 0.75];
 ax2.YTick = [];
 ax2.YTickLabel = [];
@@ -315,19 +335,19 @@ end
 figure(4)
 clims = [0,50];
 ax1 = subplot(1,3,1);
-imagesc(trueDistanceDeePC(:,1:100),clims);
+imagesc(trueDistanceDeePC(:,1:tsec),clims);
 title('DeePC', Interpreter='latex', FontSize=10);
 xlabel('time in s', Interpreter='latex', FontSize=10);
 ylabel('column index', Interpreter='latex', FontSize=10);
 ax2 = subplot(1,3,2);
-imagesc(trueDistanceSelectDPC(:,1:100),clims);
+imagesc(trueDistanceSelectDPC(:,1:tsec),clims);
 title('select-DPC', Interpreter='latex', FontSize=10);
 xlabel('time in s', Interpreter='latex', FontSize=10);
 ax3 = subplot(1,3,3);
-imagesc(trueDistanceWeightDPC(:,1:100),clims);
+imagesc(trueDistanceWeightDPC(:,1:tsec),clims);
 title('weight-DPC', Interpreter='latex', FontSize=10);
 xlabel('time in s', Interpreter='latex', FontSize=10);
-colormap("sky")
+colormap(redMap)
 % Make all axes the same size
 set([ax1 ax2 ax3], 'PositionConstraint', 'innerposition')
 ax1.Position = [0.08 0.15 0.24 0.75];
@@ -359,6 +379,36 @@ ylim([0 62])
 fig = gcf;
 fig.Position = [100 100 400 150];
 
+figure(6)
+clims = [0,50];
+ax1 = axes;
+imagesc(trueDistanceWeightDPC(:,1:tsec),clims);
+title('true distance', Interpreter='latex', FontSize=12);
+xlabel('time in s', Interpreter='latex', FontSize=12);
+colormap(redMap)
+% Make all axes the same size
+set(ax1, 'PositionConstraint', 'innerposition')
+ax1.Position = [0.01 0.15 0.75 0.75];
+ax1.YTick = [];
+ax1.YTickLabel = [];
+% Add one colorbar outside the subplot region
+cb = colorbar(ax1);
+cb.Position = [0.82 0.15 0.03 0.75];
+fig = gcf;
+fig.Position = [100 100 130 200];
+
+
+figure(7)
+plot(param.t(1:tsec+1), vecnorm(gsolDeePC(:,1:tsec+1), 1, 1),'Color',redRGB, 'LineWidth', linew)
+hold on
+grid on
+plot(param.t(1:tsec+1), vecnorm(gsolSelectDPC(:,1:tsec+1), 1, 1),'Color',blueRGB, 'LineWidth', linew)
+plot(param.t(1:tsec+1), vecnorm(gsolWeightDPC(:,1:tsec+1), 1, 1),'Color',yellowRGB, 'LineWidth', linew)
+ylabel('norm of $g$', Interpreter='latex', FontSize=12)
+xlabel('time in s', Interpreter='latex', FontSize=12);
+legend('DeePC', 'select-DPC', 'weight-DPC', 'Location', 'northeast',Interpreter='latex',FontSize = 12)
+fig = gcf;
+fig.Position = [100 100 400 300];
 %-------------------------------------------------------------------------
 %% Export figures
 %-------------------------------------------------------------------------
@@ -376,3 +426,6 @@ exportgraphics(gcf,"figures/TrueDistance.pdf",ContentType="vector")
 
 figure(5)
 exportgraphics(gcf,"figures/WaterTanksInputOutput.pdf", ContentType="vector")
+
+figure(6)
+exportgraphics(gcf,"figures/TrueDistanceSingle.pdf", ContentType="vector")

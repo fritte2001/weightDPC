@@ -6,41 +6,36 @@ import casadi.*
 addpath(genpath(fullfile('..','bin')));
 addpath(genpath(fullfile('..','binControl')));
 
-blueRGB = [100 143 255]/255;
-redRGB = [220 38 127]/255;
-yellowRGB = [255 176 0]/255;
-orangeRGB = [254 97 0]/255;
-
-% Select DeePC parameter
-SelectDeePCparam.p            = 4;
-SelectDeePCparam.f            = 17;
-SelectDeePCparam.lambdag      = 300;
-SelectDeePCparam.lambdasigma  = 1e7;
-SelectDeePCparam.selectNr     = 600;
-param = setParam(SelectDeePCparam);
-
-pvec = 3:6;
-fvec = 13:18;
-lambdagvec = [200 300 400];
-lambdasigmavec = [1e5 1e6 1e7];
-selectNrvec = [300 400 500 600];
-
+%% select-DPC parameters
+%% hyper parameters:
+% past horizon: param.p
+% future horizon: param.f
+% weight for g regularization: param.lambdag
+% weight for slack regularization: param.sigma
+% number of columns: param.selectNr
+pvec = [3 4 5 6 7];
+fvec = [15 16 17 18 19 20];
+lambdagvec = [30 40 50 60 70 80];
+lambdasigmavec = [1e3 1e4 1e5 1e6 1e7];
+selectNrvec = [100 200 300 400 500 600];
+iter = size(pvec,2)*size(fvec,2)*size(lambdagvec,2)*size(lambdasigmavec,2)*size(selectNrvec,2);
 %% Store results
 results = [];
 bestCost = inf;
-count = 0
+count = 0;
 for p = pvec
     for f = fvec
         for lambdag = lambdagvec
             for sigma = lambdasigmavec
                 for selectNr = selectNrvec
-                    count = count + 1
-                    SelectDeePCparam.p            = p;
-                    SelectDeePCparam.f            = f;
-                    SelectDeePCparam.lambdag      = lambdag;
-                    SelectDeePCparam.lambdasigma  = sigma;
-                    SelectDeePCparam.selectNr = selectNr;
-                    param = setParam(SelectDeePCparam);
+                    count = count + 1;
+                    disp(['Select-DPC: ', + num2str(count), '/',+ num2str(iter)]);
+                    SelectDPCparam.p            = p;
+                    SelectDPCparam.f            = f;
+                    SelectDPCparam.lambdag      = lambdag;
+                    SelectDPCparam.lambdasigma  = sigma;
+                    SelectDPCparam.selectNr = selectNr;
+                    param = setParam(SelectDPCparam);
                     
                     fprintf('p = %d\n', p);
                     fprintf('f = %d\n', f);
@@ -52,18 +47,18 @@ for p = pvec
                     %-------------------------------------------------------------------------
                     leq0 = 1e-6;
                     xp = [leq0;leq0];
-                    yp = repmat([leq0],param.p,1);
-                    up = repmat([leq0],param.p,1);
+                    yp = repmat(leq0,param.p,1);
+                    up = repmat(leq0,param.p,1);
                     usol = zeros(param.Nt*param.nu,1);
                     ysol = zeros(param.Nt*param.ny,1);
                     Jsol = zeros(param.Nt,1);
                     gsol = zeros(param.NrCol,param.Nt);
                     uopt = zeros(param.f,1);
                     yopt = zeros(param.f,1);
-                    solver = solverSelectDeePC(param);
+                    solver = solverSelectDPC(param);
                     for ti = 1:param.Nt-param.f
                         weights = selectColumns(param,[up;uopt;yp;yopt]);
-                        [uopt, yopt, gsol(:,ti)] = SelectDeePC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
+                        [uopt, yopt, gsol(:,ti)] = SelectDPC(solver, param.yref(ti+1:ti+param.f), up, yp, weights, param);
                         usol(ti) = uopt(1);
                         xp = simTanks(usol(ti),xp);
                         ysol(ti) = xp(2);
@@ -71,32 +66,25 @@ for p = pvec
                         yp = [yp(param.ny+1:end);ysol(ti)];
                         Jsol(ti) = (param.yref(ti+1)-ysol(ti))^2*param.Q(1,1) + usol(ti)^2*param.R(1,1);
                     end
-                    CostSelectDeePC = sum(Jsol);
-                    fprintf('current cost = %.1f\n', CostSelectDeePC);
-                    if CostSelectDeePC < bestCost
-                        bestCost = CostSelectDeePC;
+                    CostSelectDPC = sum(Jsol);
+                    fprintf('current cost = %.1f\n', CostSelectDPC);
+                    if CostSelectDPC < bestCost
+                        bestCost = CostSelectDPC;
                         bestParam.p = p;
                         bestParam.f = f;
                         bestParam.lambdag = lambdag;
                         bestParam.sigma = sigma;
                         bestParam.selectNr = selectNr;
                         fprintf('\nNEW BEST:\n');
-                        fprintf('cost = %.4f\n\n', CostSelectDeePC);
+                        fprintf('cost = %.4f\n\n', CostSelectDPC);
                     end
                 end
             end
         end
     end
 end
-
-
-
-
-
-
 %% Display best hyperparameters
 disp('-----------------------------------')
 disp('Best Hyperparameters:')
 disp(bestParam)
-
 disp(['Best Cost = ', num2str(bestCost)])

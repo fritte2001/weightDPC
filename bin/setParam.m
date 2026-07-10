@@ -65,10 +65,50 @@ function param = setParam(setting)
 
     %% Reference output
     param.yref = zeros(param.Nt,1);
-    for i=18:40
-        param.yref(i) = 10 - 10*exp(-0.5*(i-18));
+    for i=1:10
+        param.yref(i) = 4.5 - 4.5*cos(2*pi*(i-1)/20);
     end
-    for i=41:(param.Nt)
-        param.yref(i) = 5*sin(2*pi*i/40)+10;
+    for i=11:40
+        param.yref(i) = 4*cos(2*pi*(i-11)/30)+5;
     end
+    for i = 41:65
+        param.yref(i) = 19 - 10*cos(2*pi*(i-41)/50);
+    end
+    for i = 66:param.Nt
+        param.yref(i) = 4*cos(2*pi*(i-66)/30)+25;
+    end
+    %{
+    param.yref = zeros(param.Nt,1);
+    for i=1:10
+        param.yref(i) = 4.5 - 4.5*cos(2*pi*(i-1)/20);
+    end
+    for i=11:30
+        param.yref(i) = 4*cos(2*pi*(i-11)/20)+5;
+    end
+    for i = 31:70
+        param.yref(i) = 31.5 - 22.5*cos(2*pi*(i-31)/80);
+    end
+    for i = 71:param.Nt
+        param.yref(i) = 4*cos(2*pi*(i-71)/20)+50;
+    end
+    %}
+    %{
+    % DeePC parameter
+    DeePCparam.p            = 4;
+    DeePCparam.f            = 15;
+    DeePCparam.lambdag      = 200;
+    DeePCparam.lambdasigma  = 1e7;
+    % select-DPC parameter
+    SelectDPCparam.p            = 5;
+    SelectDPCparam.f            = 17;
+    SelectDPCparam.lambdag      = 10;
+    SelectDPCparam.lambdasigma  = 1e4;
+    SelectDPCparam.selectNr     = 300;
+    % weight-DPC
+    WeightDPCparam.p            = 4;
+    WeightDPCparam.f            = 16;
+    WeightDPCparam.lambdasigma  = 1e5;
+    WeightDPCparam.LambdaWeight  = 1e4;
+    WeightDPCparam.gWeight  = 1e0;
+    %}
 end
